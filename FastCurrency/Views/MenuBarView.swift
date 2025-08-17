@@ -833,18 +833,17 @@ struct ModernConversionResultCard: View {
     
     var body: some View {
         HStack(spacing: 16) {
-            // 货币图标和符号
+            // 货币国旗和代码
             VStack(spacing: 4) {
-                Text(result.targetCurrency.symbol)
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(symbolTextColor)
+                Text(getCurrencyFlag(result.targetCurrency.code))
+                    .font(.system(size: 32))
                     .frame(width: 50, height: 50)
                     .background(
                         Circle()
-                            .fill(currencyColor.opacity(0.8))
+                            .fill(currencyColor.opacity(0.2))
                             .overlay(
                                 Circle()
-                                    .stroke(currencyColor, lineWidth: 2)
+                                    .stroke(currencyColor.opacity(0.4), lineWidth: 1)
                             )
                     )
                 
@@ -911,6 +910,48 @@ struct ModernConversionResultCard: View {
             withAnimation(.easeInOut(duration: 0.2)) {
                 isHovered = hovering
             }
+        }
+    }
+    
+    // 获取货币对应的国旗
+    private func getCurrencyFlag(_ currencyCode: String) -> String {
+        switch currencyCode {
+        case "CNY": return "🇨🇳"
+        case "USD": return "🇺🇸"
+        case "EUR": return "🇪🇺"
+        case "JPY": return "🇯🇵"
+        case "GBP": return "🇬🇧"
+        case "HKD": return "🇭🇰"
+        case "KRW": return "🇰🇷"
+        case "SGD": return "🇸🇬"
+        case "AUD": return "🇦🇺"
+        case "CAD": return "🇨🇦"
+        case "CHF": return "🇨🇭"
+        case "SEK": return "🇸🇪"
+        case "NOK": return "🇳🇴"
+        case "DKK": return "🇩🇰"
+        case "PLN": return "🇵🇱"
+        case "CZK": return "🇨🇿"
+        case "HUF": return "🇭🇺"
+        case "RUB": return "🇷🇺"
+        case "INR": return "🇮🇳"
+        case "THB": return "🇹🇭"
+        case "MYR": return "🇲🇾"
+        case "IDR": return "🇮🇩"
+        case "PHP": return "🇵🇭"
+        case "VND": return "🇻🇳"
+        case "BRL": return "🇧🇷"
+        case "MXN": return "🇲🇽"
+        case "ARS": return "🇦🇷"
+        case "CLP": return "🇨🇱"
+        case "ZAR": return "🇿🇦"
+        case "TRY": return "🇹🇷"
+        case "ILS": return "🇮🇱"
+        case "SAR": return "🇸🇦"
+        case "AED": return "🇦🇪"
+        case "EGP": return "🇪🇬"
+        case "NZD": return "🇳🇿"
+        default: return "🌍" // 默认地球图标
         }
     }
     
