@@ -18,7 +18,8 @@ struct MenuBarView: View {
     @StateObject private var userSettings = UserSettings.shared
     @State private var inputText = ""
     @State private var currentPage: MenuBarPage = .main
-    @State private var showingCurrencySubmenu = false
+    @State private var showingBaseCurrencySubmenu = false
+    @State private var showingWatchedCurrencySubmenu = false
     @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
@@ -38,9 +39,14 @@ struct MenuBarView: View {
                 .animation(.easeInOut(duration: 0.3), value: currentPage)
             }
             
-            // 货币选择附属菜单
-            if showingCurrencySubmenu && currentPage == .settings {
-                currencySubmenuOverlay
+            // 本国货币选择附属菜单
+            if showingBaseCurrencySubmenu && currentPage == .settings {
+                baseCurrencySubmenuOverlay
+            }
+            
+            // 监听货币选择附属菜单
+            if showingWatchedCurrencySubmenu && currentPage == .settings {
+                watchedCurrencySubmenuOverlay
             }
         }
         .frame(width: 420, height: 500)
@@ -133,15 +139,30 @@ struct MenuBarView: View {
             Divider()
                 .padding(.leading, 60)
             
-            // 货币选择 - 显示附属菜单
+            // 本国货币选择
             settingsRow(
-                title: "货币选择",
+                title: "本国货币",
                 subtitle: getCurrencyDisplayName(userSettings.baseCurrency),
-                icon: "dollarsign.circle",
+                icon: "house.circle",
                 showChevron: true
             ) {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    showingCurrencySubmenu.toggle()
+                    showingBaseCurrencySubmenu.toggle()
+                }
+            }
+            
+            Divider()
+                .padding(.leading, 60)
+            
+            // 监听货币选择
+            settingsRow(
+                title: "监听货币",
+                subtitle: getWatchedCurrenciesDisplayName(),
+                icon: "eye.circle",
+                showChevron: true
+            ) {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    showingWatchedCurrencySubmenu.toggle()
                 }
             }
             
@@ -174,8 +195,8 @@ struct MenuBarView: View {
         .padding(.top, 8)
     }
     
-    // MARK: - Currency Submenu Overlay
-    private var currencySubmenuOverlay: some View {
+    // MARK: - Base Currency Submenu Overlay
+    private var baseCurrencySubmenuOverlay: some View {
         HStack(spacing: 0) {
             // 左侧透明区域（可点击关闭菜单）
             Rectangle()
@@ -183,7 +204,7 @@ struct MenuBarView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        showingCurrencySubmenu = false
+                        showingBaseCurrencySubmenu = false
                     }
                 }
             
@@ -191,13 +212,13 @@ struct MenuBarView: View {
             VStack(spacing: 0) {
                 // 菜单标题
                 HStack {
-                    Text("选择货币")
+                    Text("选择本国货币")
                         .font(.headline)
                         .foregroundColor(primaryTextColor)
                     Spacer()
                     Button(action: {
                         withAnimation(.easeInOut(duration: 0.2)) {
-                            showingCurrencySubmenu = false
+                            showingBaseCurrencySubmenu = false
                         }
                     }) {
                         Image(systemName: "xmark.circle.fill")
@@ -216,7 +237,7 @@ struct MenuBarView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(popularCurrenciesWithFlags, id: \.code) { currency in
-                            currencySubmenuRow(currency: currency)
+                            baseCurrencySubmenuRow(currency: currency)
                             
                             if currency.code != popularCurrenciesWithFlags.last?.code {
                                 Divider()
@@ -242,12 +263,12 @@ struct MenuBarView: View {
         ))
     }
     
-    // 货币子菜单行
-    private func currencySubmenuRow(currency: CurrencyWithFlag) -> some View {
+    // 本国货币子菜单行
+    private func baseCurrencySubmenuRow(currency: CurrencyWithFlag) -> some View {
         Button(action: {
             userSettings.baseCurrency = currency.code
             withAnimation(.easeInOut(duration: 0.2)) {
-                showingCurrencySubmenu = false
+                showingBaseCurrencySubmenu = false
             }
         }) {
             HStack(spacing: 12) {
@@ -284,6 +305,122 @@ struct MenuBarView: View {
         .background(
             Rectangle()
                 .fill(currency.code == userSettings.baseCurrency ? 
+                      Color.blue.opacity(0.1) : Color.clear)
+        )
+    }
+    
+    // MARK: - Watched Currency Submenu Overlay
+    private var watchedCurrencySubmenuOverlay: some View {
+        HStack(spacing: 0) {
+            // 左侧透明区域（可点击关闭菜单）
+            Rectangle()
+                .fill(Color.clear)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showingWatchedCurrencySubmenu = false
+                    }
+                }
+            
+            // 右侧货币菜单
+            VStack(spacing: 0) {
+                // 菜单标题
+                HStack {
+                    Text("选择监听货币")
+                        .font(.headline)
+                        .foregroundColor(primaryTextColor)
+                    Spacer()
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showingWatchedCurrencySubmenu = false
+                        }
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.gray)
+                            .font(.system(size: 16))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Color(NSColor.controlBackgroundColor))
+                
+                Divider()
+                
+                // 货币选项列表
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(popularCurrenciesWithFlags, id: \.code) { currency in
+                            watchedCurrencySubmenuRow(currency: currency)
+                            
+                            if currency.code != popularCurrenciesWithFlags.last?.code {
+                                Divider()
+                                    .padding(.leading, 44)
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 320)
+            }
+            .frame(width: 280)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(colorScheme == .dark ? Color(NSColor.controlBackgroundColor) : Color.white)
+                    .shadow(color: .black.opacity(0.2), radius: 12, x: -2, y: 4)
+            )
+            .padding(.trailing, 20)
+            .padding(.top, 120) // 调整菜单位置（比本国货币菜单低一些）
+        }
+        .transition(.asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .move(edge: .trailing).combined(with: .opacity)
+        ))
+    }
+    
+    // 监听货币子菜单行
+    private func watchedCurrencySubmenuRow(currency: CurrencyWithFlag) -> some View {
+        Button(action: {
+            // 多选逻辑：切换选中状态
+            if userSettings.watchedCurrencies.contains(currency.code) {
+                userSettings.removeWatchedCurrency(currency.code)
+            } else {
+                userSettings.addWatchedCurrency(currency.code)
+            }
+        }) {
+            HStack(spacing: 12) {
+                // 国旗
+                Text(currency.flag)
+                    .font(.system(size: 20))
+                    .frame(width: 28, height: 20)
+                
+                // 货币信息
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(currency.name)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(primaryTextColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    
+                    Text(currency.code)
+                        .font(.system(size: 12))
+                        .foregroundColor(secondaryTextColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                
+                // 选中标记
+                if userSettings.watchedCurrencies.contains(currency.code) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.blue)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+        .background(
+            Rectangle()
+                .fill(userSettings.watchedCurrencies.contains(currency.code) ? 
                       Color.blue.opacity(0.1) : Color.clear)
         )
     }
@@ -348,6 +485,16 @@ struct MenuBarView: View {
             return "\(currency.symbol) \(currency.name)"
         }
         return code
+    }
+    
+    private func getWatchedCurrenciesDisplayName() -> String {
+        if userSettings.watchedCurrencies.isEmpty {
+            return "未选择"
+        } else if userSettings.watchedCurrencies.count == 1 {
+            return getCurrencyDisplayName(userSettings.watchedCurrencies.first!)
+        } else {
+            return "\(userSettings.watchedCurrencies.count) 种货币"
+        }
     }
     
     // 带国旗的货币数据结构
