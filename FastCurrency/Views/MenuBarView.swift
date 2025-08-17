@@ -10,7 +10,6 @@ import SwiftUI
 enum MenuBarPage {
     case main
     case settings
-    case currencySelection
 }
 
 struct MenuBarView: View {
@@ -19,55 +18,34 @@ struct MenuBarView: View {
     @StateObject private var userSettings = UserSettings.shared
     @State private var inputText = ""
     @State private var currentPage: MenuBarPage = .main
-
+    @State private var showingCurrencySubmenu = false
     @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
-        GeometryReader { geometry in
-            HStack(spacing: 0) {
-                // 主页面
-                mainPageView
-                    .frame(width: geometry.size.width)
-                    .offset(x: currentPage == .main ? 0 : -geometry.size.width)
-                
-                // 设置页面
-                settingsPageView
-                    .frame(width: geometry.size.width)
-                    .offset(x: getPageOffset(for: .settings, geometry: geometry))
-                
-                // 货币选择页面
-                currencySelectionPageView
-                    .frame(width: geometry.size.width)
-                    .offset(x: getPageOffset(for: .currencySelection, geometry: geometry))
+        ZStack {
+            GeometryReader { geometry in
+                HStack(spacing: 0) {
+                    // 主页面
+                    mainPageView
+                        .frame(width: geometry.size.width)
+                        .offset(x: currentPage == .main ? 0 : -geometry.size.width)
+                    
+                    // 设置页面
+                    settingsPageView
+                        .frame(width: geometry.size.width)
+                        .offset(x: currentPage == .settings ? -geometry.size.width : 0)
+                }
+                .animation(.easeInOut(duration: 0.3), value: currentPage)
             }
-            .animation(.easeInOut(duration: 0.3), value: currentPage)
+            
+            // 货币选择附属菜单
+            if showingCurrencySubmenu && currentPage == .settings {
+                currencySubmenuOverlay
+            }
         }
         .frame(width: 420, height: 500)
         .background(backgroundGradient)
         .clipped()
-    }
-    
-    private func getPageOffset(for page: MenuBarPage, geometry: GeometryProxy) -> CGFloat {
-        switch currentPage {
-        case .main:
-            switch page {
-            case .settings: return 0
-            case .currencySelection: return geometry.size.width
-            default: return 0
-            }
-        case .settings:
-            switch page {
-            case .settings: return -geometry.size.width
-            case .currencySelection: return 0
-            default: return 0
-            }
-        case .currencySelection:
-            switch page {
-            case .settings: return -2 * geometry.size.width
-            case .currencySelection: return -geometry.size.width
-            default: return 0
-            }
-        }
     }
     
     // MARK: - Main Page
@@ -155,14 +133,16 @@ struct MenuBarView: View {
             Divider()
                 .padding(.leading, 60)
             
-            // 货币选择 - 跳转到货币选择页面
+            // 货币选择 - 显示附属菜单
             settingsRow(
                 title: "货币选择",
                 subtitle: getCurrencyDisplayName(userSettings.baseCurrency),
                 icon: "dollarsign.circle",
                 showChevron: true
             ) {
-                currentPage = .currencySelection
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    showingCurrencySubmenu.toggle()
+                }
             }
             
             Divider()
@@ -194,95 +174,97 @@ struct MenuBarView: View {
         .padding(.top, 8)
     }
     
-    // MARK: - Currency Selection Page
-    private var currencySelectionPageView: some View {
-        VStack(spacing: 0) {
-            // 货币选择页面顶部
-            currencySelectionHeaderView
-            
-            // 货币列表
-            currencyListView
-            
-            Spacer()
-        }
-    }
-    
-    // 货币选择页面标题
-    private var currencySelectionHeaderView: some View {
-        HStack {
-            Button(action: {
-                currentPage = .settings
-            }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .medium))
-                    Text("设置")
-                        .font(.system(size: 14, weight: .medium))
-                }
-                .foregroundColor(.blue)
-            }
-            .buttonStyle(PlainButtonStyle())
-            
-            Spacer()
-            
-            Text("货币选择")
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundColor(primaryTextColor)
-            
-            Spacer()
-            
-            // 空占位，保持居中
-            HStack(spacing: 8) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .medium))
-                Text("设置")
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .opacity(0)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-    }
-    
-    // 货币列表
-    private var currencyListView: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                ForEach(popularCurrenciesWithFlags, id: \.code) { currency in
-                    currencySelectionRow(currency: currency)
-                    
-                    if currency.code != popularCurrenciesWithFlags.last?.code {
-                        Divider()
-                            .padding(.leading, 60)
+    // MARK: - Currency Submenu Overlay
+    private var currencySubmenuOverlay: some View {
+        HStack(spacing: 0) {
+            // 左侧透明区域（可点击关闭菜单）
+            Rectangle()
+                .fill(Color.clear)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showingCurrencySubmenu = false
                     }
                 }
+            
+            // 右侧货币菜单
+            VStack(spacing: 0) {
+                // 菜单标题
+                HStack {
+                    Text("选择货币")
+                        .font(.headline)
+                        .foregroundColor(primaryTextColor)
+                    Spacer()
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showingCurrencySubmenu = false
+                        }
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.gray)
+                            .font(.system(size: 16))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Color(NSColor.controlBackgroundColor))
+                
+                Divider()
+                
+                // 货币选项列表
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(popularCurrenciesWithFlags, id: \.code) { currency in
+                            currencySubmenuRow(currency: currency)
+                            
+                            if currency.code != popularCurrenciesWithFlags.last?.code {
+                                Divider()
+                                    .padding(.leading, 44)
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 320)
             }
-            .padding(.top, 8)
+            .frame(width: 280)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(colorScheme == .dark ? Color(NSColor.controlBackgroundColor) : Color.white)
+                    .shadow(color: .black.opacity(0.2), radius: 12, x: -2, y: 4)
+            )
+            .padding(.trailing, 20)
+            .padding(.top, 80) // 调整菜单位置
         }
+        .transition(.asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .move(edge: .trailing).combined(with: .opacity)
+        ))
     }
     
-    // 货币选择行
-    private func currencySelectionRow(currency: CurrencyWithFlag) -> some View {
+    // 货币子菜单行
+    private func currencySubmenuRow(currency: CurrencyWithFlag) -> some View {
         Button(action: {
             userSettings.baseCurrency = currency.code
-            currentPage = .settings
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showingCurrencySubmenu = false
+            }
         }) {
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 // 国旗
                 Text(currency.flag)
-                    .font(.system(size: 24))
-                    .frame(width: 32, height: 24)
+                    .font(.system(size: 20))
+                    .frame(width: 28, height: 20)
                 
-                // 货币名称
-                VStack(alignment: .leading, spacing: 2) {
+                // 货币信息
+                VStack(alignment: .leading, spacing: 1) {
                     Text(currency.name)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundColor(primaryTextColor)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     
                     Text(currency.code)
-                        .font(.system(size: 13))
+                        .font(.system(size: 12))
                         .foregroundColor(secondaryTextColor)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -290,15 +272,20 @@ struct MenuBarView: View {
                 // 选中标记
                 if currency.code == userSettings.baseCurrency {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.blue)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
+        .background(
+            Rectangle()
+                .fill(currency.code == userSettings.baseCurrency ? 
+                      Color.blue.opacity(0.1) : Color.clear)
+        )
     }
     
     // 设置行组件
