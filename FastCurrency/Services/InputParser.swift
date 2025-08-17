@@ -18,7 +18,18 @@ struct InputParser {
     static func parseInput(_ input: String) -> ParsedInput? {
         let trimmedInput = input.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        // 尝试各种解析模式
+        // 尝试各种解析模式，优先级从高到低
+        // 1. 符号模式 "$100", "¥100"
+        if let result = parseWithSymbol(trimmedInput) {
+            return result
+        }
+        
+        // 2. 无空格模式 "100美元", "100USD"
+        if let result = parseWithoutSpaces(trimmedInput) {
+            return result
+        }
+        
+        // 3. 空格分隔模式 "100 美元", "美元 100"
         if let result = parseWithCurrencyFirst(trimmedInput) {
             return result
         }
@@ -27,8 +38,61 @@ struct InputParser {
             return result
         }
         
-        if let result = parseWithSymbol(trimmedInput) {
+        return nil
+    }
+    
+    // 解析无空格格式 "100美元", "100USD", "美元100"
+    private static func parseWithoutSpaces(_ input: String) -> ParsedInput? {
+        // 首先尝试数字在前的格式 "100美元", "100USD"
+        if let result = parseNumberFirst(input) {
             return result
+        }
+        
+        // 然后尝试货币在前的格式 "美元100", "USD100"
+        if let result = parseCurrencyFirstNoSpace(input) {
+            return result
+        }
+        
+        return nil
+    }
+    
+    // 解析数字在前的格式 "100美元", "100USD"
+    private static func parseNumberFirst(_ input: String) -> ParsedInput? {
+        // 使用正则表达式匹配数字部分
+        let numberPattern = "^([0-9]+\\.?[0-9]*)"
+        let regex = try? NSRegularExpression(pattern: numberPattern)
+        
+        if let match = regex?.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+           let range = Range(match.range(at: 1), in: input) {
+            let numberString = String(input[range])
+            let currencyString = String(input[range.upperBound...])
+            
+            if let amount = Double(numberString), !currencyString.isEmpty {
+                if let currency = matchCurrency(currencyString) {
+                    return ParsedInput(amount: amount, currency: currency, originalText: input)
+                }
+            }
+        }
+        
+        return nil
+    }
+    
+    // 解析货币在前的格式 "美元100", "USD100"
+    private static func parseCurrencyFirstNoSpace(_ input: String) -> ParsedInput? {
+        // 从末尾开始匹配数字
+        let numberPattern = "([0-9]+\\.?[0-9]*)$"
+        let regex = try? NSRegularExpression(pattern: numberPattern)
+        
+        if let match = regex?.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+           let range = Range(match.range(at: 1), in: input) {
+            let numberString = String(input[range])
+            let currencyString = String(input[..<range.lowerBound])
+            
+            if let amount = Double(numberString), !currencyString.isEmpty {
+                if let currency = matchCurrency(currencyString) {
+                    return ParsedInput(amount: amount, currency: currency, originalText: input)
+                }
+            }
         }
         
         return nil
