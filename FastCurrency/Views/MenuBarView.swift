@@ -20,6 +20,7 @@ struct MenuBarView: View {
     @State private var currentPage: MenuBarPage = .main
     @State private var showingBaseCurrencySubmenu = false
     @State private var showingWatchedCurrencySubmenu = false
+    @FocusState private var isInputFieldFocused: Bool
     @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
@@ -52,6 +53,20 @@ struct MenuBarView: View {
         .frame(width: 420, height: 500)
         .background(backgroundGradient)
         .clipped()
+        .onChange(of: currentPage) { newPage in
+            if newPage == .main {
+                // 延迟聚焦，确保动画完成后再聚焦
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isInputFieldFocused = true
+                }
+            }
+        }
+        .onAppear {
+            // 初始加载时聚焦输入框
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isInputFieldFocused = true
+            }
+        }
     }
     
     // MARK: - Main Page
@@ -177,6 +192,19 @@ struct MenuBarView: View {
                 showChevron: false
             ) {
                 // 外观设置逻辑
+            }
+            
+            Divider()
+                .padding(.leading, 60)
+            
+            // 快捷键设置
+            settingsRow(
+                title: "快捷键",
+                subtitle: "⌘⇧C",
+                icon: "keyboard",
+                showChevron: true
+            ) {
+                // 快捷键设置逻辑 - 可以后续扩展
             }
             
             Divider()
@@ -472,11 +500,15 @@ struct MenuBarView: View {
     // MARK: - Helper Methods
     
     private func toggleLanguage() {
-        switch userSettings.appLanguage {
-        case .chinese:
-            userSettings.appLanguage = .english
-        case .english:
-            userSettings.appLanguage = .chinese
+        withAnimation(.easeInOut(duration: 0.2)) {
+            switch userSettings.appLanguage {
+            case .chinese:
+                userSettings.appLanguage = .english
+            case .english:
+                userSettings.appLanguage = .chinese
+            }
+            // 同步到语言管理器
+            LanguageManager.shared.currentLanguage = userSettings.appLanguage
         }
     }
     
@@ -600,6 +632,7 @@ struct MenuBarView: View {
                     .onChange(of: inputText) { newValue in
                         converter.convertFromInput(newValue)
                     }
+                    .focused($isInputFieldFocused)
                 
                 if !inputText.isEmpty {
                     Button(action: {
