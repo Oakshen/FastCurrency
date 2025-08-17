@@ -118,6 +118,32 @@ FastCurrency/
 └── ContentView.swift               # 主界面（说明页面）
 ```
 
+## 📦 下载安装
+
+### 最新版本
+- **版本**: v1.0.0 (构建: 2025.08.17)
+- **大小**: 526KB
+- **系统要求**: macOS 12.4+
+- **架构**: Apple Silicon & Intel
+
+### 安装步骤
+1. 从 [GitHub Releases](https://github.com/YOUR_USERNAME/FastCurrency/releases) 下载 `FastCurrency_v2025.08.17.dmg`
+2. 双击打开DMG文件
+3. 拖拽 `FastCurrency.app` 到 `Applications` 文件夹
+4. 首次运行时右键点击选择"打开"（绕过安全检查）
+
+### 构建发布
+```bash
+# 构建DMG文件
+./build_simple.sh
+
+# 一键发布（自动构建、标签、推送）
+./create_release.sh
+
+# 可选：代码签名（需要Apple Developer账号）
+./sign_app.sh
+```
+
 ## 编译和运行
 
 1. 确保您的Mac运行macOS 12.0或更高版本
