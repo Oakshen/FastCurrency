@@ -7,13 +7,42 @@
 
 import SwiftUI
 
+enum MenuBarPage {
+    case main
+    case settings
+}
+
 struct MenuBarView: View {
     @StateObject private var converter = CurrencyConverter.shared
     @StateObject private var exchangeService = ExchangeRateService.shared
+    @StateObject private var userSettings = UserSettings.shared
     @State private var inputText = ""
+    @State private var currentPage: MenuBarPage = .main
+    @State private var showingCurrencySubmenu = false
     @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                // 主页面
+                mainPageView
+                    .frame(width: geometry.size.width)
+                    .offset(x: currentPage == .main ? 0 : -geometry.size.width)
+                
+                // 设置页面
+                settingsPageView
+                    .frame(width: geometry.size.width)
+                    .offset(x: currentPage == .settings ? -geometry.size.width : 0)
+            }
+            .animation(.easeInOut(duration: 0.3), value: currentPage)
+        }
+        .frame(width: 420, height: 500)
+        .background(backgroundGradient)
+        .clipped()
+    }
+    
+    // MARK: - Main Page
+    private var mainPageView: some View {
         VStack(spacing: 0) {
             // 顶部标题区域
             topHeaderView
@@ -27,8 +56,245 @@ struct MenuBarView: View {
             // 底部状态栏
             bottomStatusView
         }
-        .frame(width: 420, height: 500)
-        .background(backgroundGradient)
+    }
+    
+    // MARK: - Settings Page
+    private var settingsPageView: some View {
+        VStack(spacing: 0) {
+            // 设置页面顶部
+            settingsHeaderView
+            
+            // 设置内容
+            settingsContentView
+            
+            Spacer()
+        }
+    }
+    
+    // 设置页面标题
+    private var settingsHeaderView: some View {
+        HStack {
+            Button(action: {
+                currentPage = .main
+            }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .medium))
+                    Text("返回")
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .foregroundColor(.blue)
+            }
+            .buttonStyle(PlainButtonStyle())
+            
+            Spacer()
+            
+            Text("设置")
+                .font(.title2)
+                .fontWeight(.bold)
+                .foregroundColor(primaryTextColor)
+            
+            Spacer()
+            
+            // 空占位，保持居中
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .medium))
+                Text("返回")
+                    .font(.system(size: 14, weight: .medium))
+            }
+            .opacity(0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+    
+    // 设置内容
+    private var settingsContentView: some View {
+        VStack(spacing: 0) {
+            // 语言设置
+            settingsRow(
+                title: "语言",
+                subtitle: userSettings.appLanguage.displayName,
+                icon: "globe",
+                showChevron: true
+            ) {
+                // 切换语言逻辑
+                toggleLanguage()
+            }
+            
+            Divider()
+                .padding(.leading, 60)
+            
+            // 货币选择 - 带二级菜单
+            VStack(spacing: 0) {
+                settingsRow(
+                    title: "货币选择",
+                    subtitle: getCurrencyDisplayName(userSettings.baseCurrency),
+                    icon: "dollarsign.circle",
+                    showChevron: true
+                ) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showingCurrencySubmenu.toggle()
+                    }
+                }
+                
+                if showingCurrencySubmenu {
+                    currencySubmenuView
+                }
+            }
+            
+            Divider()
+                .padding(.leading, 60)
+            
+            // 外观设置
+            settingsRow(
+                title: "外观",
+                subtitle: "跟随系统",
+                icon: "paintbrush",
+                showChevron: false
+            ) {
+                // 外观设置逻辑
+            }
+            
+            Divider()
+                .padding(.leading, 60)
+            
+            // 小数点位数
+            settingsRow(
+                title: "小数点位数",
+                subtitle: "2位",
+                icon: "number",
+                showChevron: true
+            ) {
+                // 小数点设置逻辑
+            }
+        }
+        .padding(.top, 8)
+    }
+    
+    // 设置行组件
+    private func settingsRow(
+        title: String,
+        subtitle: String,
+        icon: String,
+        showChevron: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                // 图标
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.blue)
+                    .frame(width: 24, height: 24)
+                
+                // 文字内容
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(primaryTextColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    
+                    Text(subtitle)
+                        .font(.system(size: 13))
+                        .foregroundColor(secondaryTextColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                
+                if showChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(tertiaryTextColor)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+    
+    // 货币二级菜单
+    private var currencySubmenuView: some View {
+        VStack(spacing: 0) {
+            ForEach(popularCurrencies, id: \.code) { currency in
+                Button(action: {
+                    userSettings.baseCurrency = currency.code
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showingCurrencySubmenu = false
+                    }
+                }) {
+                    HStack(spacing: 12) {
+                        // 国旗/货币图标
+                        Text(currency.symbol)
+                            .font(.system(size: 18))
+                            .frame(width: 24, height: 24)
+                        
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(currency.name)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(primaryTextColor)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            
+                            Text(currency.code)
+                                .font(.system(size: 12))
+                                .foregroundColor(secondaryTextColor)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        
+                        if currency.code == userSettings.baseCurrency {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.blue)
+                        }
+                    }
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+                .background(
+                    Rectangle()
+                        .fill(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.02))
+                )
+            }
+        }
+        .background(
+            Rectangle()
+                .fill(colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.8))
+        )
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func toggleLanguage() {
+        switch userSettings.appLanguage {
+        case .chinese:
+            userSettings.appLanguage = .english
+        case .english:
+            userSettings.appLanguage = .chinese
+        }
+    }
+    
+    private func getCurrencyDisplayName(_ code: String) -> String {
+        if let currency = Currency.currency(for: code) {
+            return "\(currency.symbol) \(currency.name)"
+        }
+        return code
+    }
+    
+    private var popularCurrencies: [Currency] {
+        [
+            Currency(code: "CNY", name: "人民币", symbol: "¥"),
+            Currency(code: "USD", name: "美元", symbol: "$"),
+            Currency(code: "EUR", name: "欧元", symbol: "€"),
+            Currency(code: "JPY", name: "日元", symbol: "¥"),
+            Currency(code: "GBP", name: "英镑", symbol: "£"),
+            Currency(code: "HKD", name: "港币", symbol: "HK$"),
+            Currency(code: "KRW", name: "韩元", symbol: "₩"),
+            Currency(code: "SGD", name: "新币", symbol: "S$")
+        ]
     }
     
     // 顶部标题区域
@@ -54,7 +320,7 @@ struct MenuBarView: View {
                 .help("刷新汇率")
                 
                 modernButton(systemName: "gear", color: .gray) {
-                    openSettings()
+                    currentPage = .settings
                 }
                 .help("设置")
             }
@@ -320,20 +586,7 @@ struct MenuBarView: View {
         colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.3)
     }
     
-    private func openSettings() {
-        let settingsView = SettingsView()
-        let hostingController = NSHostingController(rootView: settingsView)
-        
-        let window = NSWindow(contentViewController: hostingController)
-        window.title = "设置"
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        
-        // 确保窗口大小合适
-        window.setContentSize(NSSize(width: 700, height: 500))
-    }
+
 }
 
 struct ModernConversionResultCard: View {

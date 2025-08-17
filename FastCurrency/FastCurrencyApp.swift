@@ -13,9 +13,11 @@ struct FastCurrencyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     var body: some Scene {
-        Settings {
-            SettingsView()
+        // 移除独立设置窗口，设置现在集成在菜单栏中
+        WindowGroup {
+            EmptyView()
         }
+        .windowStyle(HiddenTitleBarWindowStyle())
     }
 }
 
@@ -35,8 +37,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             
             // 添加右键菜单
             let menu = NSMenu()
-            menu.addItem(NSMenuItem(title: "打开设置", action: #selector(openSettings), keyEquivalent: ""))
-            menu.addItem(NSMenuItem.separator())
             menu.addItem(NSMenuItem(title: "退出", action: #selector(quit), keyEquivalent: "q"))
             button.menu = menu
         }
@@ -74,9 +74,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     
-    @objc func openSettings() {
-        NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-    }
+
     
     @objc func quit() {
         NSApp.terminate(nil)
