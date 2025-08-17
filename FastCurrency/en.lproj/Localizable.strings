@@ -1,0 +1,47 @@
+/* English Localization */
+
+/* Language names */
+"Chinese" = "中文";
+"English" = "English";
+
+/* Common UI */
+"Settings" = "Settings";
+"Cancel" = "Cancel";
+"Done" = "Done";
+"Add" = "Add";
+"Remove" = "Remove";
+"Refresh" = "Refresh";
+"Copy" = "Copy";
+
+/* Settings sections */
+"Language Settings" = "Language Settings";
+"Currency Settings" = "Currency Settings";
+"Exchange Rate Data" = "Exchange Rate Data";
+
+/* Currency settings */
+"Base Currency" = "Base Currency";
+"Watched Currencies" = "Watched Currencies";
+"Select your base currency" = "Select your base currency, other currencies will be converted to this currency";
+"Select currencies to watch" = "Which currencies would you like to see conversion results for besides your base currency?";
+
+/* Language settings */
+"Interface Language" = "Interface Language";
+"Select interface language" = "Select the display language for the app interface";
+
+/* Exchange rate */
+"Data Source" = "Data Source";
+"Last updated" = "Last updated";
+"No exchange rate data" = "No exchange rate data yet";
+"Data source: ExchangeRate-API" = "Data source: ExchangeRate-API";
+"Current rates (based on USD)" = "Current rates (based on USD)";
+
+/* Main app */
+"FastCurrency" = "FastCurrency";
+"Quick Currency Converter" = "Quick Currency Converter";
+"Enter amount and currency" = "Enter amount and currency";
+"Conversion Results" = "Conversion Results";
+"Converting..." = "Converting...";
+"Unable to parse input format" = "Unable to parse input format";
+"Try: 100 USD, $100, 100 dollars" = "Try: 100 USD, $100, 100 dollars";
+"Updated at" = "Updated at";
+"Getting exchange rates..." = "Getting exchange rates...";

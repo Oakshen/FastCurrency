@@ -1,0 +1,506 @@
+//
+//  MenuBarView.swift
+//  FastCurrency
+//
+//  Created by 申学 on 2025/8/17.
+//
+
+import SwiftUI
+
+struct MenuBarView: View {
+    @StateObject private var converter = CurrencyConverter.shared
+    @StateObject private var exchangeService = ExchangeRateService.shared
+    @State private var inputText = ""
+    @Environment(\.colorScheme) var colorScheme
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // 顶部标题区域
+            topHeaderView
+            
+            // 输入区域
+            inputSectionView
+            
+            // 转换结果区域
+            resultsSectionView
+            
+            // 底部状态栏
+            bottomStatusView
+        }
+        .frame(width: 420, height: 500)
+        .background(backgroundGradient)
+    }
+    
+    // 顶部标题区域
+    private var topHeaderView: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FastCurrency")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(primaryTextColor)
+                
+                Text("快捷汇率转换器")
+                    .font(.caption)
+                    .foregroundColor(secondaryTextColor)
+            }
+            
+            Spacer()
+            
+            HStack(spacing: 12) {
+                modernButton(systemName: "arrow.clockwise", color: .blue) {
+                    converter.refreshRates()
+                }
+                .help("刷新汇率")
+                
+                modernButton(systemName: "gear", color: .gray) {
+                    openSettings()
+                }
+                .help("设置")
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+    
+    // 输入区域
+    private var inputSectionView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "textformat.alt")
+                    .foregroundColor(.blue)
+                    .font(.system(size: 14, weight: .medium))
+                
+                Text("输入金额和货币")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(primaryTextColor)
+            }
+            
+            HStack {
+                TextField("输入如: 100 美元, $100, 100 USD", text: $inputText, prompt: Text("输入如: 100 美元, $100, 100 USD").foregroundColor(placeholderTextColor))
+                    .textFieldStyle(PlainTextFieldStyle())
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(primaryTextColor)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(inputBackgroundColor)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(inputBorderColor, lineWidth: 1)
+                            )
+                    )
+                    .onSubmit {
+                        converter.convertFromInput(inputText)
+                    }
+                    .onChange(of: inputText) { newValue in
+                        converter.convertFromInput(newValue)
+                    }
+                
+                if !inputText.isEmpty {
+                    Button(action: {
+                        inputText = ""
+                        converter.conversionResults = []
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(secondaryTextColor)
+                            .font(.system(size: 16))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 16)
+    }
+    
+    // 转换结果区域
+    private var resultsSectionView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !converter.conversionResults.isEmpty || converter.isConverting {
+                HStack {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .foregroundColor(.green)
+                        .font(.system(size: 14, weight: .medium))
+                    
+                    Text("转换结果")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(primaryTextColor)
+                    
+                    Spacer()
+                    
+                    if !converter.conversionResults.isEmpty {
+                        Button(action: {
+                            converter.copyAllResults()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 12))
+                                Text("复制")
+                                    .font(.system(size: 12, weight: .medium))
+                            }
+                            .foregroundColor(.blue)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(Color.blue.opacity(0.2))
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+            }
+            
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    if converter.isConverting {
+                        conversionLoadingView
+                    } else if converter.conversionResults.isEmpty && !inputText.isEmpty {
+                        conversionErrorView
+                    } else {
+                        ForEach(converter.conversionResults, id: \.targetCurrency.code) { result in
+                            ModernConversionResultCard(result: result)
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            .frame(maxHeight: 280)
+        }
+    }
+    
+    // 加载视图
+    private var conversionLoadingView: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: .blue))
+                .scaleEffect(0.8)
+            
+            Text("正在转换...")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(secondaryTextColor)
+        }
+        .padding(.vertical, 20)
+    }
+    
+    // 错误视图
+    private var conversionErrorView: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 24))
+                .foregroundColor(.orange)
+            
+            Text("无法解析输入格式")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(primaryTextColor)
+            
+            Text("请尝试: 100 美元, $100, 100 USD")
+                .font(.system(size: 12))
+                .foregroundColor(secondaryTextColor)
+        }
+        .padding(.vertical, 20)
+    }
+    
+    // 底部状态栏
+    private var bottomStatusView: some View {
+        HStack {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(exchangeService.lastUpdated != nil ? Color.green : Color.orange)
+                    .frame(width: 8, height: 8)
+                
+                if let lastUpdated = exchangeService.lastUpdated {
+                    Text("更新于 \(lastUpdated, formatter: timeFormatter)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(tertiaryTextColor)
+                } else {
+                    Text("正在获取汇率...")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(tertiaryTextColor)
+                }
+            }
+            
+            Spacer()
+            
+            HStack(spacing: 8) {
+                Text("API: ExchangeRate")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(tertiaryTextColor)
+                
+                if exchangeService.isLoading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: tertiaryTextColor))
+                        .scaleEffect(0.6)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(statusBarBackgroundColor)
+    }
+    
+    // 现代按钮样式
+    private func modernButton(systemName: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(color)
+                .frame(width: 32, height: 32)
+                .background(
+                    Circle()
+                        .fill(color.opacity(0.15))
+                        .overlay(
+                            Circle()
+                                .stroke(color.opacity(0.3), lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+    
+    private var timeFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        return formatter
+    }
+    
+    // MARK: - Color Scheme Support
+    
+    private var backgroundGradient: LinearGradient {
+        if colorScheme == .dark {
+            return LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(red: 0.12, green: 0.15, blue: 0.25),
+                    Color(red: 0.08, green: 0.10, blue: 0.18)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        } else {
+            return LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(red: 0.98, green: 0.98, blue: 1.0),
+                    Color(red: 0.95, green: 0.96, blue: 0.98)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+    
+    private var primaryTextColor: Color {
+        colorScheme == .dark ? .white : Color(red: 0.1, green: 0.1, blue: 0.15)
+    }
+    
+    private var secondaryTextColor: Color {
+        colorScheme == .dark ? .white.opacity(0.8) : Color(red: 0.3, green: 0.3, blue: 0.4)
+    }
+    
+    private var tertiaryTextColor: Color {
+        colorScheme == .dark ? .white.opacity(0.6) : Color(red: 0.5, green: 0.5, blue: 0.6)
+    }
+    
+    private var placeholderTextColor: Color {
+        colorScheme == .dark ? .white.opacity(0.9) : Color(red: 0.6, green: 0.6, blue: 0.7)
+    }
+    
+    private var inputBackgroundColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.1) : Color.white.opacity(0.8)
+    }
+    
+    private var inputBorderColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.2) : Color.gray.opacity(0.3)
+    }
+    
+    private var statusBarBackgroundColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.3)
+    }
+    
+    private func openSettings() {
+        let settingsView = SettingsView()
+        let hostingController = NSHostingController(rootView: settingsView)
+        
+        let window = NSWindow(contentViewController: hostingController)
+        window.title = "设置"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        
+        // 确保窗口大小合适
+        window.setContentSize(NSSize(width: 700, height: 500))
+    }
+}
+
+struct ModernConversionResultCard: View {
+    let result: ConversionResult
+    @State private var isHovered = false
+    @Environment(\.colorScheme) var colorScheme
+    
+    var body: some View {
+        HStack(spacing: 16) {
+            // 货币图标和符号
+            VStack(spacing: 4) {
+                Text(result.targetCurrency.symbol)
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(symbolTextColor)
+                    .frame(width: 50, height: 50)
+                    .background(
+                        Circle()
+                            .fill(currencyColor.opacity(0.8))
+                            .overlay(
+                                Circle()
+                                    .stroke(currencyColor, lineWidth: 2)
+                            )
+                    )
+                
+                Text(result.targetCurrency.code)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(cardSecondaryTextColor)
+            }
+            
+            // 转换结果
+            VStack(alignment: .leading, spacing: 4) {
+                Text(formattedAmount)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundColor(cardPrimaryTextColor)
+                
+                Text(result.targetCurrency.name)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(cardSecondaryTextColor)
+                
+                Text("1 \(result.originalCurrency.code) = \(formattedRate)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(cardTertiaryTextColor)
+            }
+            
+            Spacer()
+            
+            // 操作按钮
+            VStack(spacing: 8) {
+                Button(action: {
+                    CurrencyConverter.shared.copyResult(result)
+                }) {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.blue)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            Circle()
+                                .fill(Color.blue.opacity(isHovered ? 0.3 : 0.15))
+                                .overlay(
+                                    Circle()
+                                        .stroke(Color.blue.opacity(0.4), lineWidth: 1)
+                                )
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("复制结果")
+                
+                // 趋势指示器 (可以后续添加汇率变化)
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.system(size: 12))
+                    .foregroundColor(.green.opacity(0.7))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(cardBackgroundGradient)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(cardBorderColor, lineWidth: 1)
+                )
+        )
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isHovered = hovering
+            }
+        }
+    }
+    
+    private var currencyColor: Color {
+        switch result.targetCurrency.code {
+        case "CNY":
+            return .red
+        case "JPY":
+            return .orange
+        case "USD":
+            return .green
+        case "EUR":
+            return .blue
+        case "GBP":
+            return .purple
+        case "KRW":
+            return .pink
+        default:
+            return .gray
+        }
+    }
+    
+    private var formattedAmount: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        
+        return formatter.string(from: NSNumber(value: result.convertedAmount)) ?? String(format: "%.2f", result.convertedAmount)
+    }
+    
+    private var formattedRate: String {
+        return String(format: "%.4f", result.rate)
+    }
+    
+    // MARK: - Card Color Support
+    
+    private var symbolTextColor: Color {
+        .white // Symbol always white for good contrast
+    }
+    
+    private var cardPrimaryTextColor: Color {
+        colorScheme == .dark ? .white : Color(red: 0.1, green: 0.1, blue: 0.15)
+    }
+    
+    private var cardSecondaryTextColor: Color {
+        colorScheme == .dark ? .white.opacity(0.8) : Color(red: 0.3, green: 0.3, blue: 0.4)
+    }
+    
+    private var cardTertiaryTextColor: Color {
+        colorScheme == .dark ? .white.opacity(0.6) : Color(red: 0.5, green: 0.5, blue: 0.6)
+    }
+    
+    private var cardBackgroundGradient: LinearGradient {
+        if colorScheme == .dark {
+            return LinearGradient(
+                gradient: Gradient(colors: [
+                    Color.white.opacity(isHovered ? 0.12 : 0.08),
+                    Color.white.opacity(isHovered ? 0.08 : 0.04)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        } else {
+            return LinearGradient(
+                gradient: Gradient(colors: [
+                    Color.white.opacity(isHovered ? 0.9 : 0.7),
+                    Color.white.opacity(isHovered ? 0.7 : 0.5)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+    
+    private var cardBorderColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.15) : Color.gray.opacity(0.2)
+    }
+}
+
+#Preview {
+    MenuBarView()
+}

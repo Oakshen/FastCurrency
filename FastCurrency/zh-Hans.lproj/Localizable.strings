@@ -1,0 +1,47 @@
+/* Chinese (Simplified) Localization */
+
+/* Language names */
+"Chinese" = "中文";
+"English" = "English";
+
+/* Common UI */
+"Settings" = "设置";
+"Cancel" = "取消";
+"Done" = "完成";
+"Add" = "添加";
+"Remove" = "移除";
+"Refresh" = "刷新";
+"Copy" = "复制";
+
+/* Settings sections */
+"Language Settings" = "语言设置";
+"Currency Settings" = "货币设置";
+"Exchange Rate Data" = "汇率数据";
+
+/* Currency settings */
+"Base Currency" = "本国货币";
+"Watched Currencies" = "关注的货币";
+"Select your base currency" = "选择您的本国货币，其他货币将自动转换为此货币";
+"Select currencies to watch" = "除了本国货币外，还想同时显示哪些货币的转换结果？";
+
+/* Language settings */
+"Interface Language" = "界面语言";
+"Select interface language" = "选择应用界面的显示语言";
+
+/* Exchange rate */
+"Data Source" = "数据源";
+"Last updated" = "最后更新";
+"No exchange rate data" = "尚未获取汇率数据";
+"Data source: ExchangeRate-API" = "数据来源: ExchangeRate-API";
+"Current rates (based on USD)" = "当前汇率 (基于 USD)";
+
+/* Main app */
+"FastCurrency" = "FastCurrency";
+"Quick Currency Converter" = "快捷汇率转换器";
+"Enter amount and currency" = "输入金额和货币";
+"Conversion Results" = "转换结果";
+"Converting..." = "正在转换...";
+"Unable to parse input format" = "无法解析输入格式";
+"Try: 100 USD, $100, 100 dollars" = "请尝试: 100 美元, $100, 100 USD";
+"Updated at" = "更新于";
+"Getting exchange rates..." = "正在获取汇率...";
